@@ -36,9 +36,10 @@ WORKDIR /srv
 
 # Deps layer manifest — copied once, installed differently per target.
 COPY inference/pyproject.toml ./pyproject.toml
-# Prod-only: Sentry SDK. Init in inference/main.py is env-guarded so
+# Prod-only: Sentry SDK, capped <3: 3.0 removed the send_default_pii
+# option our init passes. Init in inference/main.py is env-guarded so
 # local dev (bare uvicorn on Apple Silicon) is unaffected.
-RUN uv pip install --system --no-cache "sentry-sdk[fastapi]>=2.0"
+RUN uv pip install --system --no-cache "sentry-sdk[fastapi]>=2.0,<3"
 
 
 # ---- local — llama-cpp-python + GGUF -------------------------------
