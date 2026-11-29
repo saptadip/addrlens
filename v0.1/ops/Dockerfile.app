@@ -28,7 +28,7 @@ RUN uv pip install --system --no-cache -r pyproject.toml
 # script runs inside this image). Kept out of pyproject.toml to avoid pulling
 # them into the local bare-uvicorn dev environment.
 RUN uv pip install --system --no-cache \
-        "sentry-sdk[fastapi]>=2.0" "osmium>=3.7"
+        "sentry-sdk[fastapi]>=2.0,<3" "osmium>=3.7"
 
 # ---- app layer ----
 COPY app ./app
