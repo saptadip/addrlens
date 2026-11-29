@@ -39,6 +39,19 @@ def norm(s: str) -> str:
                    if not unicodedata.combining(c))
 
 
+def fold_de(s) -> str:
+    """Lower-case + German transliteration (ä→ae, ö→oe, ü→ue, ß→ss).
+
+    For matching enum-like upstream values whose spelling flips between
+    umlaut and ASCII forms. Berlin's schools WFS changed `traeger` from
+    "öffentlich" to "oeffentlich" in Nov 2026, which silently emptied
+    gs_public. Unlike norm(), this keeps ö and oe equal."""
+    s = (s or "").strip().lower()
+    for a, b in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss")):
+        s = s.replace(a, b)
+    return s
+
+
 # ------------------------------------------------------------- info formatters
 
 def _fountain_info(p, cfg: CityConfig):
@@ -198,9 +211,11 @@ class Index:
         # types already correct for gs_public). Avoids silent widening of Berlin's
         # catchment-fallback + nearest-school ruling to Gemeinschaftsschulen.
         _gs_types = getattr(cfg, "schools_gs_public_types", None) or cfg.schools_primary_types
+        # fold_de: upstream flips between "öffentlich" and "oeffentlich".
+        _public = fold_de(cfg.schools_public_value)
         self.gs_public = [(p, c) for p, c in self.schools
                           if p.get(s_fm["type"]) in _gs_types
-                          and p.get(s_fm["public_flag"]) == cfg.schools_public_value]
+                          and fold_de(p.get(s_fm["public_flag"])) == _public]
         self.gs_intl = [(p, c) for p, c in self.schools
                         if p.get(s_fm["type"]) in cfg.schools_primary_types
                         and any(k in norm(p[s_fm["name"]]) for k in cfg.schools_intl_keywords)]
@@ -1421,6 +1436,12 @@ if __name__ == "__main__":
     # norm() drops diacritics + folds ß → ss.
     assert norm("Straße") == "strasse"
     assert norm("Schöneberg") == "schoneberg"
+
+    # fold_de() keeps umlaut and ASCII spellings equal (schools traeger flag).
+    assert fold_de("öffentlich") == fold_de("oeffentlich") == "oeffentlich"
+    assert fold_de(" Staatlich ") == "staatlich"
+    assert fold_de(None) == ""
+    assert fold_de("privat") != fold_de("oeffentlich")
 
     # Every _load_* method exists on the class AND is invoked from
     # __init__ in the pinned order. Parsing the source keeps the
